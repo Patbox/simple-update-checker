@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.net.URI;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -61,7 +62,7 @@ public class TitleScreenMixin extends Screen {
                 ;
 
         updateAvailableWidget = new PlainTextButton(0, this.height - 20, this.font.width(text), 10, text,
-                button -> ConfirmLinkScreen.confirmLinkNow(this, previousVersion.url(), true), this.font);
+                button -> ConfirmLinkScreen.confirmLinkNow(this, URI.create(previousVersion.url()), true), this.font);
         updateAvailableWidget.visible = false;
         this.addRenderableWidget(updateAvailableWidget);
     }
