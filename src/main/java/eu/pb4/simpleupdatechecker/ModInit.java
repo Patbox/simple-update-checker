@@ -10,14 +10,21 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -37,6 +44,7 @@ public class ModInit implements ModInitializer, DedicatedServerModInitializer, C
     private static final long CLIENT_RECHECK_TIMEOUT = 20 * (Duration.ofHours(1).toSeconds());
     private static final long INITIAL_SERVER_RECHECK_TIMEOUT = 20 * (Duration.ofHours(12).toSeconds());
     private static final long MAX_SERVER_RECHECK_TIMEOUT = 20 * (Duration.ofDays(14).toSeconds());
+    private static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("simpleupdatechecker", "command");
     @Nullable
     public static Version updateVersion = null;
     public static boolean noVersionsAvailable = false;
@@ -47,7 +55,8 @@ public class ModInit implements ModInitializer, DedicatedServerModInitializer, C
     private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access, Commands.CommandSelection env) {
         dispatcher.register(
                 literal("simpleupdatechecker")
-                        .requires(Util.anyOf(Commands.hasPermission(Commands.LEVEL_ADMINS), x -> (x.isPlayer() && x.getServer().isSingleplayerOwner(Objects.requireNonNull(x.getPlayer()).nameAndId()))))
+                        .requires(PermissionPredicates.custom(x -> x.checkPermission(PERMISSION, PermissionLevel.ADMINS)
+                                || x.get(PermissionContext.SERVER) instanceof MinecraftServer server && server.isSingleplayerOwner(new NameAndId(x.uuid(), x.orElse(PermissionContext.NAME, ""))), false))
                         .then(literal("check").executes(x -> {
                             checkUpdates(() -> sentTextUpdate(x.getSource()::sendSystemMessage, true));
                             return 0;
@@ -65,8 +74,8 @@ public class ModInit implements ModInitializer, DedicatedServerModInitializer, C
                                         .executes(x -> {
                                             x.getSource().sendSystemMessage(Component.translatable("text.simpleupdatechecker.command.setting.current", field.name(), String.valueOf(field.get().get())));
                                             return field.get().get() ? 1 : 0;
-                                        }).then(argument("value", BoolArgumentType.bool()).executes((x) -> {
-                                            var arg = BoolArgumentType.getBool(x, "value");
+                                        }).then(argument("value", BooleanArgument.bool()).executes((x) -> {
+                                            var arg = BooleanArgument.getBool(x, "value");
                                             field.set().accept(arg);
                                             x.getSource().sendSystemMessage(Component.translatable("text.simpleupdatechecker.command.setting.changed", field.name(), String.valueOf(arg)));
                                             return arg ? 1 : 0;
@@ -189,7 +198,7 @@ public class ModInit implements ModInitializer, DedicatedServerModInitializer, C
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            if (Commands.LEVEL_ADMINS.check(handler.player.permissions()) && !UserConfig.get().disableJoinOps) {
+            if (handler.player.checkPermission(PERMISSION, PermissionLevel.ADMINS) && !UserConfig.get().disableJoinOps) {
                 sentTextUpdate(handler.player::sendSystemMessage, false);
             }
         });

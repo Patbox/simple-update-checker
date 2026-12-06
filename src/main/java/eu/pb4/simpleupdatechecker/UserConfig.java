@@ -12,6 +12,8 @@ public class UserConfig {
     private static UserConfig instance;
     @SerializedName("disable_update_checking")
     public boolean disableUpdateChecking = false;
+    @SerializedName("hide_minecraft_version_in_menu")
+    public boolean hideMinecraftVersion = false;
     @SerializedName("disable_main_menu")
     public boolean disableMainMenu = false;
     @SerializedName("disable_logs_first_check")

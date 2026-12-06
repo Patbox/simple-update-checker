@@ -63,7 +63,7 @@ public class TitleScreenMixin extends Screen {
 
         updateAvailableWidget = new PlainTextButton(0, this.height - 20, this.font.width(text), 10, text,
                 button -> ConfirmLinkScreen.confirmLinkNow(this, URI.create(previousVersion.url()), true), this.font);
-        updateAvailableWidget.visible = false;
+        updateAvailableWidget.setVisible(false);;
         this.addRenderableWidget(updateAvailableWidget);
     }
 
@@ -74,11 +74,13 @@ public class TitleScreenMixin extends Screen {
             var modpackText = ModpackConfig.get().getFullName();
             if (updateAvailableWidget != null) {
                 updateAvailableWidget.setX(textRenderer.width(modpackText + " ") + x);
-                updateAvailableWidget.setY(y - 10);
-                updateAvailableWidget.visible = true;
+                updateAvailableWidget.setY(UserConfig.get().hideMinecraftVersion ? y : y - 10);
+                updateAvailableWidget.setVisible(true);
             }
-            instance.text(textRenderer, modpackText, x, y - 10, color);
+            instance.text(textRenderer, modpackText, x, UserConfig.get().hideMinecraftVersion ? y : y - 10, color);
         }
-        original.call(instance, textRenderer, text, x, y, color);
+        if (!UserConfig.get().hideMinecraftVersion) {
+            original.call(instance, textRenderer, text, x, y, color);
+        }
     }
 }
